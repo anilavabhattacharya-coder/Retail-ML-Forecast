@@ -1,0 +1,346 @@
+import pandas as pd
+import numpy as np
+import pickle
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score, mean_absolute_percentage_error
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.svm import SVR
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.linear_model import Ridge, Lasso
+from xgboost import XGBRegressor
+from sklearn.neural_network import MLPRegressor
+import warnings
+import matplotlib.pyplot as plt
+import seaborn as sns
+%matplotlib inline
+import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+df=pd.read_csv('C:/Anilava/g down/pan/supermarket_sales - Sheet1.csv')
+
+df.head(5)
+
+df.shape
+
+df.isnull().any()
+
+df.describe()
+
+df.drop(['Invoice ID', 'Date', 'Time', 'gross margin percentage'], axis=1, inplace=True)
+
+df_encoded = pd.get_dummies(df, columns=['Branch', 'City', 'Customer type', 'Gender', 'Product line', 'Payment'],
+                            drop_first=False)
+
+df.nunique()
+
+df['Payment'].unique()
+
+df_encoded
+
+df_encoded.columns
+
+X = df_encoded.drop('Total', axis=1)
+y = df_encoded['Total']
+
+X.nunique()
+
+y
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+with open('scaler.pkl', 'wb') as scaler_file:
+    pickle.dump(scaler, scaler_file)
+
+X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, random_state=42)
+
+# RANDOM FOREST
+rf_reg = RandomForestRegressor(random_state=42)
+rf_reg.fit(X_train, y_train)
+y_pred_rf = rf_reg.predict(X_test)
+rmse_rf = np.sqrt(mean_squared_error(y_test, y_pred_rf))
+mae_rf = mean_absolute_error(y_test, y_pred_rf)
+with open('rf_model.pkl', 'wb') as file:
+    pickle.dump(rf_reg, file)
+#K-Nearest Neighbors (KNN)
+knn_reg = KNeighborsRegressor()
+knn_reg.fit(X_train, y_train)
+y_pred_knn = knn_reg.predict(X_test)
+rmse_knn = np.sqrt(mean_squared_error(y_test, y_pred_knn))
+mae_knn = mean_absolute_error(y_test, y_pred_knn)
+with open('knn_model.pkl', 'wb') as file:
+    pickle.dump(knn_reg, file)
+#Support Vector Machine (SVM)
+svm_reg = SVR()
+svm_reg.fit(X_train, y_train)
+y_pred_svm = svm_reg.predict(X_test)
+rmse_svm = np.sqrt(mean_squared_error(y_test, y_pred_svm))
+mae_svm = mean_absolute_error(y_test, y_pred_svm)
+with open('svm_model.pkl', 'wb') as file:
+    pickle.dump(svm_reg, file)
+
+#Ridge Regression
+ridge_reg = Ridge()
+ridge_reg.fit(X_train, y_train)
+y_pred_ridge = ridge_reg.predict(X_test)
+rmse_ridge = np.sqrt(mean_squared_error(y_test, y_pred_ridge))
+mae_ridge = mean_absolute_error(y_test, y_pred_ridge)
+with open('ridge_model.pkl', 'wb') as file:
+    pickle.dump(ridge_reg, file)
+
+#Neural Network (MLP)
+mlp_reg = MLPRegressor(random_state=42, max_iter=1000)  # Increase max_iter to 1000
+mlp_reg.fit(X_train, y_train)
+y_pred_mlp = mlp_reg.predict(X_test)
+rmse_mlp = np.sqrt(mean_squared_error(y_test, y_pred_mlp))
+mae_mlp = mean_absolute_error(y_test, y_pred_mlp)
+with open('mlp_model.pkl', 'wb') as file:
+    pickle.dump(mlp_reg, file)
+
+with open('knn_model.pkl', 'rb') as file:
+    knn_model = pickle.load(file)
+
+with open('rf_model.pkl', 'rb') as file:
+    rf_model = pickle.load(file)
+
+with open('mlp_model.pkl', 'rb') as file:
+    mlp_model = pickle.load(file)
+
+with open('ridge_model.pkl', 'rb') as file:
+    ridge_model = pickle.load(file)
+
+with open('svm_model.pkl', 'rb') as file:
+    svm_model = pickle.load(file)
+
+#Scatter Plot of Actual vs. Predicted Values
+
+# Neural Network (MLP)
+plt.figure(figsize=(10, 6))
+plt.scatter(y_test, y_pred_mlp, alpha=0.5)
+plt.title('Neural Network (MLP): Actual vs. Predicted Values')
+plt.xlabel('Actual Values')
+plt.ylabel('Predicted Values')
+plt.savefig('mlp_scatter.png')
+plt.show()
+
+# Ridge Regression
+plt.figure(figsize=(10, 6))
+plt.scatter(y_test, y_pred_ridge, alpha=0.5)
+plt.title('Ridge Regression: Actual vs. Predicted Values')
+plt.xlabel('Actual Values')
+plt.ylabel('Predicted Values')
+plt.savefig('ridge_scatter.png')
+plt.show()
+
+# K-Nearest Neighbors (KNN)
+plt.figure(figsize=(10, 6))
+plt.scatter(y_test, y_pred_knn, alpha=0.5)
+plt.title('K-Nearest Neighbors (KNN): Actual vs. Predicted Values')
+plt.xlabel('Actual Values')
+plt.ylabel('Predicted Values')
+plt.savefig('knn_scatter.png')
+plt.show()
+
+# Random Forest
+plt.figure(figsize=(10, 6))
+plt.scatter(y_test, y_pred_rf, alpha=0.5)
+plt.title('Random Forest: Actual vs. Predicted Values')
+plt.xlabel('Actual Values')
+plt.ylabel('Predicted Values')
+plt.savefig('rf_scatter.png')
+plt.show()
+
+# Support Vector Machine (SVM)
+plt.figure(figsize=(10, 6))
+plt.scatter(y_test, y_pred_svm, alpha=0.5)
+plt.title('Support Vector Machine (SVM): Actual vs. Predicted Values')
+plt.xlabel('Actual Values')
+plt.ylabel('Predicted Values')
+plt.savefig('svm_scatter.png')
+plt.show()
+
+# Create Residual Plot
+
+# Calculate the residuals for SVM
+svm_residuals = y_test - svm_model.predict(X_test)
+
+plt.figure(figsize=(10, 6))
+plt.scatter(svm_model.predict(X_test), svm_residuals, alpha=0.5)
+plt.title('SVM: Residual Plot')
+plt.xlabel('Predicted Values')
+plt.ylabel('Residuals')
+plt.axhline(y=0, color='r', linestyle='--')
+plt.savefig('svm_residual_plot.png')
+plt.show()
+
+# Calculate the residuals for Random Forest
+rf_residuals = y_test - rf_model.predict(X_test)
+
+plt.figure(figsize=(10, 6))
+plt.scatter(rf_model.predict(X_test), rf_residuals, alpha=0.5)
+plt.title('Random Forest: Residual Plot')
+plt.xlabel('Predicted Values')
+plt.ylabel('Residuals')
+plt.axhline(y=0, color='r', linestyle='--')
+plt.savefig('rf_residual_plot.png')
+plt.show()
+
+# Calculate the residuals for KNN
+knn_residuals = y_test - knn_model.predict(X_test)
+
+plt.figure(figsize=(10, 6))
+plt.scatter(knn_model.predict(X_test), knn_residuals, alpha=0.5)
+plt.title('K-Nearest Neighbors (KNN): Residual Plot')
+plt.xlabel('Predicted Values')
+plt.ylabel('Residuals')
+plt.axhline(y=0, color='r', linestyle='--')
+plt.savefig('knn_residual_plot.png')
+plt.show()
+
+# Calculate the residuals for Ridge Regression
+ridge_residuals = y_test - ridge_reg.predict(X_test)
+
+plt.figure(figsize=(10, 6))
+plt.scatter(ridge_reg.predict(X_test), ridge_residuals, alpha=0.5)
+plt.title('Ridge Regression: Residual Plot')
+plt.xlabel('Predicted Values')
+plt.ylabel('Residuals')
+plt.axhline(y=0, color='r', linestyle='--')
+plt.savefig('ridge_residual_plot.png')
+plt.show()
+
+# Calculate the residuals for MLP
+mlp_residuals = y_test - mlp_model.predict(X_test)
+
+plt.figure(figsize=(10, 6))
+plt.scatter(mlp_model.predict(X_test), mlp_residuals, alpha=0.5)
+plt.title('MLP: Residual Plot')
+plt.xlabel('Predicted Values')
+plt.ylabel('Residuals')
+plt.axhline(y=0, color='r', linestyle='--')
+plt.savefig('mlp_residual_plot.png')
+plt.show()
+
+# Calculate evaluation metrics for SVM
+mae_svm = mean_absolute_error(y_test, y_pred_svm)
+mse_svm = mean_squared_error(y_test, y_pred_svm)
+rmse_svm = np.sqrt(mse_svm)
+r2_svm = r2_score(y_test, y_pred_svm)
+mape_svm = mean_absolute_percentage_error(y_test, y_pred_svm)
+
+# Visualize evaluation metrics for SVM
+print("SVM Evaluation Metrics:")
+print("MAE:", mae_svm)
+print("MSE:", mse_svm)
+print("RMSE:", rmse_svm)
+print("R-squared (R2):", r2_svm)
+print("Mean Absolute Percentage Error (MAPE):", mape_svm)
+
+# Calculate evaluation metrics for Random Forest (RF)
+mae_rf = mean_absolute_error(y_test, rf_model.predict(X_test))
+mse_rf = mean_squared_error(y_test, rf_model.predict(X_test))
+rmse_rf = np.sqrt(mse_rf)
+r2_rf = r2_score(y_test, rf_model.predict(X_test))
+mape_rf = mean_absolute_percentage_error(y_test, rf_model.predict(X_test))
+
+# Visualize evaluation metrics for Random Forest (RF)
+print("Random Forest Evaluation Metrics:")
+print("MAE:", mae_rf)
+print("MSE:", mse_rf)
+print("RMSE:", rmse_rf)
+print("R-squared (R2):", r2_rf)
+print("Mean Absolute Percentage Error (MAPE):", mape_rf)
+
+# Calculate evaluation metrics for KNN
+mae_knn = mean_absolute_error(y_test, y_pred_knn)
+mse_knn = mean_squared_error(y_test, y_pred_knn)
+rmse_knn = np.sqrt(mse_knn)
+r2_knn = r2_score(y_test, y_pred_knn)
+mape_knn = mean_absolute_percentage_error(y_test, y_pred_knn)
+
+# Visualize evaluation metrics for KNN
+print("K-Nearest Neighbors (KNN) Evaluation Metrics:")
+print("MAE:", mae_knn)
+print("MSE:", mse_knn)
+print("RMSE:", rmse_knn)
+print("R-squared (R2):", r2_knn)
+print("Mean Absolute Percentage Error (MAPE):", mape_knn)
+
+# Calculate evaluation metrics for Ridge Regression
+mae_ridge = mean_absolute_error(y_test, ridge_model.predict(X_test))
+mse_ridge = mean_squared_error(y_test, ridge_model.predict(X_test))
+rmse_ridge = np.sqrt(mse_ridge)
+r2_ridge = r2_score(y_test, ridge_model.predict(X_test))
+mape_ridge = mean_absolute_percentage_error(y_test, ridge_model.predict(X_test))
+
+# Visualize evaluation metrics for Ridge Regression
+print("Ridge Regression Evaluation Metrics:")
+print("MAE:", mae_ridge)
+print("MSE:", mse_ridge)
+print("RMSE:", rmse_ridge)
+print("R-squared (R2):", r2_ridge)
+print("Mean Absolute Percentage Error (MAPE):", mape_ridge)
+
+# Calculate evaluation metrics for MLP
+mae_mlp = mean_absolute_error(y_test, y_pred_mlp)
+mse_mlp = mean_squared_error(y_test, y_pred_mlp)
+rmse_mlp = np.sqrt(mse_mlp)
+r2_mlp = r2_score(y_test, y_pred_mlp)
+mape_mlp = mean_absolute_percentage_error(y_test, y_pred_mlp)
+
+# Print the evaluation metrics for MLP
+print("MLP Evaluation Metrics:")
+print("MAE:", mae_mlp)
+print("MSE:", mse_mlp)
+print("RMSE:", rmse_mlp)
+print("R-squared (R2):", r2_mlp)
+print("Mean Absolute Percentage Error (MAPE):", mape_mlp)
+
+# Print RMSE and MAE for each model and compare their performance
+print("Random Forest - RMSE:", rmse_rf, "MAE:", mae_rf)
+print("Support Vector Machine - RMSE:", rmse_svm, "MAE:", mae_svm)
+print("K-Nearest Neighbors - RMSE:", rmse_knn, "MAE:", mae_knn)
+print("Ridge Regression - RMSE:", rmse_ridge, "MAE:", mae_ridge)
+print("Neural Network (MLP) - RMSE:", rmse_mlp, "MAE:", mae_mlp)
+
+# Select the model with the lowest RMSE or MAE as your final model.
+
+# Create a list of models and their RMSE and MAE values
+models = ['Ridge Regression', 'Random Forest', 'K-Nearest Neighbors', 'Neural Network (MLP)', 'Support Vector Machine']
+rmse_values = [0.297, 1.36, 95.80, 11.01, 243.01]
+mae_values = [0.221, 0.772, 77.41, 8.88, 184.34]
+
+# Rank the models based on RMSE and MAE
+rmse_ranking = sorted(range(len(rmse_values)), key=lambda i: rmse_values[i])
+mae_ranking = sorted(range(len(mae_values)), key=lambda i: mae_values[i])
+
+# Print the ranked models
+print("Ranked Models based on RMSE:")
+for i, idx in enumerate(rmse_ranking, start=1):
+    print(f"{i}. {models[idx]} - RMSE: {rmse_values[idx]:.3f}")
+
+print("\nRanked Models based on MAE:")
+for i, idx in enumerate(mae_ranking, start=1):
+    print(f"{i}. {models[idx]} - MAE: {mae_values[idx]:.3f}")
+
+models = ['Ridge Regression', 'Random Forest', 'K-Nearest Neighbors', 'Neural Network (MLP)', 'Support Vector Machine']
+
+rmse_values = [0.297, 1.36, 95.80, 11.01, 243.01]
+mae_values = [0.221, 0.772, 77.41, 8.88, 184.34]
+
+plt.figure(figsize=(12, 6))
+plt.barh(models, rmse_values, color='skyblue')
+plt.xlabel('RMSE Values')
+plt.title('Comparison of RMSE Values for Different Models')
+plt.gca().invert_yaxis()  # Invert the y-axis to display the best model on top
+plt.savefig('Comparison of RMSE Values for Different Models.png')
+plt.show()
+
+plt.figure(figsize=(12, 6))
+plt.barh(models, mae_values, color='lightcoral')
+plt.xlabel('MAE Values')
+plt.title('Comparison of MAE Values for Different Models')
+plt.gca().invert_yaxis()  # Invert the y-axis to display the best model on top
+plt.savefig('Comparison of MAE Values for Different Models.png')
+plt.show()

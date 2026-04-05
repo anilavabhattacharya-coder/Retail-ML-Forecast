@@ -1,0 +1,133 @@
+###import libraries & Data set
+
+import pandas as pd
+import numpy as np
+
+df=pd.read_csv('C:/Anilava/g down/pan/supermarket_sales - Sheet1.csv')
+
+df.head(5)
+
+import pickle
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score, mean_absolute_percentage_error
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.svm import SVR
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.linear_model import Ridge, Lasso
+from xgboost import XGBRegressor
+from sklearn.neural_network import MLPRegressor
+import warnings
+import matplotlib.pyplot as plt
+import seaborn as sns
+%matplotlib inline
+import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+### check column names to if they with the best practices.
+### replace the middle white spaces with '_' & and make all names in lower case.
+
+df.columns = df.columns.str.replace(' ', '_', regex=True).str.lower()
+
+### Data cleaning & preparing
+
+df['date_time'] = df['date'] + ' ' + df['time']
+
+df['date_time'] = pd.to_datetime(df['date_time'], utc=True, errors='coerce')
+
+df.drop(columns=['date', 'time'], inplace=True)
+
+df.isnull().any(), df.isnull().sum()
+
+df.duplicated().any(), df.duplicated().sum()
+
+#checking unique values
+
+for x in df.columns :
+    if (df[x].dtypes == 'object') & (df[x].nunique() <= 15) :
+        print(x)
+        print(df[x].unique())
+
+###Data description
+        
+df.select_dtypes(exclude=['object', 'datetime64[ns, UTC]']).describe().round(2)
+
+###check outliers
+
+fig = make_subplots(rows=len(df.select_dtypes(exclude=['object', 'datetime64[ns, UTC]']).columns),
+                   cols=1,
+                   shared_xaxes=False)
+
+i = 1
+for x in np.array(df.select_dtypes(exclude=['object', 'datetime64[ns, UTC]']).columns) :
+    fig.add_trace(go.Box(x=df[x], name=x, boxpoints='suspectedoutliers'),
+                  row=i,
+                  col=1)
+    i+=1
+
+fig.show()
+
+###visualization
+
+px.imshow(df.corr(numeric_only=True),
+          text_auto=True,
+         aspect=True,
+         color_continuous_scale='Blues',
+         title='the correlation coefficient of numerical columns')
+
+df.groupby('branch', as_index=False).agg({'gross_income': 'sum'})
+
+px.pie(data_frame=df.groupby('branch', as_index=False).agg({'gross_income': 'sum'}),
+      names=df.groupby('branch', as_index=False).agg({'gross_income': 'sum'})['branch'],
+      values=df.groupby('branch', as_index=False).agg({'gross_income': 'sum'})['gross_income'],
+      title='percentage of groos income for each branch')
+
+df.groupby('customer_type', as_index=False).agg({'gross_income': 'sum'})
+px.pie(data_frame=df.groupby('customer_type', as_index=False).agg({'gross_income': 'sum'}),
+      names=df.groupby('customer_type', as_index=False).agg({'gross_income': 'sum'})['customer_type'],
+      values=df.groupby('customer_type', as_index=False).agg({'gross_income': 'sum'})['gross_income'],
+      title='percentage of gross income for each customer type')
+
+df.groupby('gender', as_index=False).agg({'gross_income': 'sum'})
+px.pie(data_frame=df.groupby('gender', as_index=False).agg({'gross_income': 'sum'}),
+      names=df.groupby('gender', as_index=False).agg({'gross_income': 'sum'})['gender'],
+      values=df.groupby('gender', as_index=False).agg({'gross_income': 'sum'})['gross_income'],
+      title='percentage of gross income for male and female')
+
+df.groupby('product_line', as_index=False).agg({'gross_income': 'sum'}).sort_values(by='gross_income', ascending=False)
+px.bar(df.groupby('product_line', as_index=False).agg({'gross_income': 'sum'}),
+       x='product_line',
+       y='gross_income',
+       color='product_line',
+      title='sum of gross income for each product line')
+
+px.pie(data_frame=df.groupby('product_line', as_index=False).agg({'gross_income': 'sum'}),
+      names='product_line',
+      values='gross_income',
+      title='percentage of sum of gross income for each product line')
+
+df.groupby('payment', as_index=False).agg({'gross_income': 'sum'}).sort_values(by='gross_income', ascending=False)
+px.pie(data_frame=df.groupby('payment', as_index=False).agg({'gross_income': 'sum'}),
+      names='payment',
+      values='gross_income',
+      title='percentage of sum of gross income for each payment method')
+
+
+df.set_index(df['date_time'], inplace=True)
+
+df.resample('m').agg({'gross_income': 'sum'})
+
+df.resample('d').agg({'gross_income': 'sum'})
+
+px.line(df.resample('d').agg({'gross_income': 'sum'}),
+        markers=True,
+        title='gross income by date')
+
+df['day_name'] = df.index.day_name()
+df.groupby('day_name', as_index=False).agg({'gross_income': 'sum'}).sort_values(by='gross_income', ascending=False)
+px.bar(data_frame=df.groupby('day_name', as_index=False).agg({'gross_income': 'sum'}).sort_values(by='gross_income'),
+      x='day_name',
+      y='gross_income',
+      color='day_name',
+      title='sum of gross income by day of the week from January 2019 to March 2019')
